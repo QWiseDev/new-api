@@ -209,6 +209,7 @@ const renderOperations = (
     showResetPasskeyModal,
     showResetTwoFAModal,
     showUserSubscriptionsModal,
+    setSessionLogTarget,
     t,
   },
 ) => {
@@ -221,6 +222,20 @@ const renderOperations = (
       node: 'item',
       name: t('订阅管理'),
       onClick: () => showUserSubscriptionsModal(record),
+    },
+    {
+      node: 'item',
+      name: record.session_log_enabled
+        ? t('关闭入参采集')
+        : t('开启入参采集'),
+      onClick: () => setSessionLogTarget(record, !record.session_log_enabled),
+    },
+    {
+      node: 'item',
+      name: t('查看入参日志'),
+      onClick: () => {
+        window.location.href = `/console/session-log?user_id=${record.id}`;
+      },
     },
     {
       node: 'divider',
@@ -309,6 +324,7 @@ export const getUsersColumns = ({
   showResetPasskeyModal,
   showResetTwoFAModal,
   showUserSubscriptionsModal,
+  setSessionLogTarget,
 }) => {
   return [
     {
@@ -366,6 +382,7 @@ export const getUsersColumns = ({
           showResetPasskeyModal,
           showResetTwoFAModal,
           showUserSubscriptionsModal,
+          setSessionLogTarget,
           t,
         }),
     },

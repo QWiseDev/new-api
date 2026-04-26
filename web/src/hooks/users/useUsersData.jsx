@@ -35,6 +35,7 @@ export const useUsersData = () => {
   const [searching, setSearching] = useState(false);
   const [groupOptions, setGroupOptions] = useState([]);
   const [userCount, setUserCount] = useState(0);
+  const [sessionLogTargets, setSessionLogTargets] = useState({});
 
   // Modal states
   const [showAddUser, setShowAddUser] = useState(false);
@@ -62,11 +63,27 @@ export const useUsersData = () => {
   };
 
   // Set user format with key field
-  const setUserFormat = (users) => {
+  const setUserFormat = (users, targets = sessionLogTargets) => {
     for (let i = 0; i < users.length; i++) {
       users[i].key = users[i].id;
+      users[i].session_log_enabled = targets[users[i].id]?.enabled === true;
     }
     setUsers(users);
+  };
+
+  const loadSessionLogTargets = async () => {
+    const res = await API.get('/api/session-log/targets');
+    const { success, message, data } = res.data;
+    if (!success) {
+      showError(message);
+      return sessionLogTargets;
+    }
+    const targetMap = {};
+    (data || []).forEach((target) => {
+      targetMap[target.user_id] = target;
+    });
+    setSessionLogTargets(targetMap);
+    return targetMap;
   };
 
   // Load users data
@@ -76,9 +93,10 @@ export const useUsersData = () => {
     const { success, message, data } = res.data;
     if (success) {
       const newPageData = data.items;
+      const targets = await loadSessionLogTargets();
       setActivePage(data.page);
       setUserCount(data.total);
-      setUserFormat(newPageData);
+      setUserFormat(newPageData, targets);
     } else {
       showError(message);
     }
@@ -111,9 +129,10 @@ export const useUsersData = () => {
     const { success, message, data } = res.data;
     if (success) {
       const newPageData = data.items;
+      const targets = await loadSessionLogTargets();
       setActivePage(data.page);
       setUserCount(data.total);
-      setUserFormat(newPageData);
+      setUserFormat(newPageData, targets);
     } else {
       showError(message);
     }
@@ -185,6 +204,24 @@ export const useUsersData = () => {
       }
     } catch (error) {
       showError(t('操作失败，请重试'));
+    }
+  };
+
+  const setSessionLogTarget = async (user, enabled) => {
+    if (!user) {
+      return;
+    }
+    const res = await API.put(`/api/session-log/targets/${user.id}`, {
+      enabled,
+      max_body_bytes: 60000,
+      expires_at: 0,
+    });
+    const { success, message } = res.data;
+    if (success) {
+      showSuccess(enabled ? t('入参采集已开启') : t('入参采集已关闭'));
+      await refresh();
+    } else {
+      showError(message);
     }
   };
 
@@ -307,6 +344,7 @@ export const useUsersData = () => {
     manageUser,
     resetUserPasskey,
     resetUserTwoFA,
+    setSessionLogTarget,
     handlePageChange,
     handlePageSizeChange,
     handleRow,

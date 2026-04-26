@@ -304,6 +304,16 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			logRoute.GET("/token", middleware.TokenAuthReadOnly(), controller.GetLogByKey)
 		}
+		sessionLogRoute := apiRouter.Group("/session-log")
+		sessionLogRoute.Use(middleware.AdminAuth())
+		{
+			sessionLogRoute.GET("/targets", controller.GetSessionLogTargets)
+			sessionLogRoute.PUT("/targets/:id", controller.UpdateSessionLogTarget)
+			sessionLogRoute.DELETE("/targets/:id", controller.DeleteSessionLogTarget)
+			sessionLogRoute.GET("/requests", controller.GetSessionRequestLogs)
+			sessionLogRoute.GET("/requests/:id", controller.GetSessionRequestLog)
+			sessionLogRoute.DELETE("/requests", controller.DeleteSessionRequestLogs)
+		}
 		groupRoute := apiRouter.Group("/group")
 		groupRoute.Use(middleware.AdminAuth())
 		{

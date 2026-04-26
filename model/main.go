@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/pkg/sessionlog"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/mysql"
@@ -213,6 +214,7 @@ func InitDB() (err error) {
 func InitLogDB() (err error) {
 	if os.Getenv("LOG_SQL_DSN") == "" {
 		LOG_DB = DB
+		_ = sessionlog.SetDB(LOG_DB)
 		return
 	}
 	db, err := chooseDB("LOG_SQL_DSN", true)
@@ -221,6 +223,7 @@ func InitLogDB() (err error) {
 			db = db.Debug()
 		}
 		LOG_DB = db
+		_ = sessionlog.SetDB(LOG_DB)
 		// If log DB is MySQL, also ensure Chinese-capable charset
 		if common.LogSqlType == common.DatabaseTypeMySQL {
 			if err := checkMySQLChineseSupport(LOG_DB); err != nil {
@@ -280,6 +283,8 @@ func migrateDB() error {
 		&SubscriptionPreConsumeRecord{},
 		&CustomOAuthProvider{},
 		&UserOAuthBinding{},
+		&sessionlog.CaptureTarget{},
+		&sessionlog.RequestLog{},
 	)
 	if err != nil {
 		return err
@@ -328,6 +333,8 @@ func migrateDBFast() error {
 		{&SubscriptionPreConsumeRecord{}, "SubscriptionPreConsumeRecord"},
 		{&CustomOAuthProvider{}, "CustomOAuthProvider"},
 		{&UserOAuthBinding{}, "UserOAuthBinding"},
+		{&sessionlog.CaptureTarget{}, "SessionLogTarget"},
+		{&sessionlog.RequestLog{}, "SessionRequestLog"},
 	}
 	// 动态计算migration数量，确保errChan缓冲区足够大
 	errChan := make(chan error, len(migrations))
@@ -368,6 +375,9 @@ func migrateDBFast() error {
 func migrateLOGDB() error {
 	var err error
 	if err = LOG_DB.AutoMigrate(&Log{}); err != nil {
+		return err
+	}
+	if err = sessionlog.AutoMigrate(); err != nil {
 		return err
 	}
 	return nil

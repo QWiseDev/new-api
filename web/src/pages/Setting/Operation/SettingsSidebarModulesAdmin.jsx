@@ -272,6 +272,11 @@ export default function SettingsSidebarModulesAdmin(props) {
         },
         { key: 'user', title: t('用户管理'), description: t('用户账户管理') },
         {
+          key: 'sessionLog',
+          title: t('入参采集日志'),
+          description: t('用户请求入参采集查看'),
+        },
+        {
           key: 'setting',
           title: t('系统设置'),
           description: t('系统参数配置'),
